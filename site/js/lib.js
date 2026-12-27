@@ -30,7 +30,7 @@ const ERR={login:'انتهت جلستك. ادخل من جديد.',not_allowed:'�
 export const why=e=>{const m=e?.message||e?.error||String(e);if(ERR[m])return ERR[m];if(e?.code==='23505')return /customers_name/.test(m)?'يوجد عميل بهذا الاسم في نفس المنطقة.':/invoice/.test(m)?'رقم الفاتورة مسجل من قبل.':'هذا السجل موجود من قبل.';if(e?.code==='23503')return'لا يمكن الحذف، لأن له سجلات مرتبطة. أوقفه بدلًا من ذلك.';if(e?.code==='42501'||e?.code==='PGRST301')return ERR.not_allowed;if(/fetch|network|Load failed/i.test(m))return'لا يوجد اتصال بالإنترنت. تأكد من الشبكة ثم أعد المحاولة.';console.error(e);return'لم تتم العملية. أعد المحاولة، وإذا تكررت المشكلة راجع إعداد Supabase.';};
 export const run=async q=>{const r=await q;if(r.error)throw r.error;return r.data;};
 export const all=async mk=>{let o=[],i=0;for(;;){const d=await run(mk().range(i,i+999));o=o.concat(d);if(d.length<1000)return o;i+=1000;}};
-export const fn=async b=>{const r=await sb.functions.invoke('wisam',{body:b});if(r.error){let j;try{j=await r.error.context.json();}catch(_){}throw j?.error?{message:j.error}:{message:/Failed to send|not found/i.test(r.error.message)?'fetch':r.error.message};}return r.data;};
+export const fn=async b=>{const r=await sb.functions.invoke(C.fn||'rapid-action',{body:b});if(r.error){let j;try{j=await r.error.context.json();}catch(_){}throw j?.error?{message:j.error}:{message:/Failed to send|not found/i.test(r.error.message)?'fetch':r.error.message};}return r.data;};
 export const flush=()=>fn({action:'flush'}).catch(()=>{});
 // بيانات مشتركة بين الصفحات
 export const S={me:null,branches:[],sellers:[],customers:[],subs:new Set()};

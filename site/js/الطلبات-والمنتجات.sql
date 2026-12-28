@@ -16,6 +16,7 @@ create table if not exists order_lines(
   id bigint generated always as identity primary key, order_id uuid not null references orders on delete cascade, item_id int references items on delete set null,
   code text, name text not null default '', brand text not null default '', model text not null default '', color text not null default '',
   qty int check(qty>0), note text, sort int not null default 0);
+alter table order_lines add column if not exists price numeric(14,2) check(price>=0), add column if not exists src text;  -- السعر المتفق عليه، ومصدر السطر (cart = من صفحة المنتجات)
 create index if not exists order_lines_order on order_lines(order_id);
 
 do $$ declare t text; begin
@@ -45,9 +46,9 @@ declare c record; me int := private.my_seller(); begin
   if exists(select 1 from public.orders where id=p_id) then return; end if;
   if p_visit is not null and not exists(select 1 from public.visits where id=p_visit and customer_id=p_customer) then raise exception 'not_allowed'; end if;
   insert into public.orders(id,customer_id,branch_id,seller_id,note,visit_id) values(p_id,p_customer,c.branch_id,c.seller_id,left(nullif(btrim(p_note),''),5000),p_visit);
-  insert into public.order_lines(order_id,item_id,code,name,brand,model,color,qty,note,sort)
-  select p_id, i.id, coalesce(i.code,''), coalesce(i.name,left(x->>'name',200),''), coalesce(i.brand,left(x->>'brand',60),''), coalesce(i.model,left(x->>'model',80),''),
-    coalesce(left(x->>'color',60),''), nullif(greatest(0,least(100000,coalesce((x->>'qty')::numeric::int,0))),0), left(x->>'note',300), n::int
+  insert into public.order_lines(order_id,item_id,code,name,brand,model,color,qty,note,price,src,sort)
+  select p_id, i.id, coalesce(case when x->>'src'='cart' then left(x->>'code',60) end,i.code,''), coalesce(case when x->>'src'='cart' then left(x->>'name',200) end,i.name,left(x->>'name',200),''), coalesce(i.brand,left(x->>'brand',60),''), coalesce(i.model,left(x->>'model',80),''),
+    coalesce(left(x->>'color',60),''), nullif(greatest(0,least(100000,coalesce((x->>'qty')::numeric::int,0))),0), left(x->>'note',300), case when (x->>'price')::numeric between 0 and 1000000 then (x->>'price')::numeric end, case when x->>'src'='cart' then 'cart' end, n::int
   from jsonb_array_elements(p_lines) with ordinality t(x,n) left join public.items i on i.id=nullif(x->>'item_id','')::int; end $$;
 
 -- زيارة مع طلب محلل، في عملية واحدة
